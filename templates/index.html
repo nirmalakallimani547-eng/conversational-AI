@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ConversaAI - Intelligent Conversational AI Engine powered by Google Gemini and Python Flask NLP Pipeline">
+  <title>ConversaAI — Intelligent Conversation Engine</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-layout" id="appLayout">
+    
+    <!-- LEFT SIDEBAR: CONVERSATION HISTORY -->
+    <aside class="sidebar-left" id="sidebarLeft" aria-label="Conversation History">
+      <div class="sidebar-header">
+        <div class="brand-container">
+          <div class="brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10a9.96 9.96 0 0 1-4.78-1.22L2 22l1.22-5.22A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2z"/>
+              <path d="M8 12h.01M12 12h.01M16 12h.01"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">ConversaAI</h1>
+            <p class="brand-subtitle">Intelligent Conversation Engine</p>
+          </div>
+        </div>
+        <div class="status-indicator-badge" id="sidebarStatusBadge" title="AI Service Status">
+          <span class="status-dot online"></span>
+          <span class="status-text">AI Online</span>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn-new-chat" id="btnNewChat" aria-label="Start New Conversation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New Conversation</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <div class="search-input-wrapper">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="conversationSearchInput" placeholder="Search conversations..." aria-label="Search conversation history">
+        </div>
+      </div>
+
+      <div class="conversations-scroll-area" id="conversationsContainer" role="navigation" aria-label="Conversations">
+        <div class="conversation-group" id="groupToday">
+          <div class="group-label">Today</div>
+          <div class="group-items" id="listToday"></div>
+        </div>
+        <div class="conversation-group" id="groupYesterday">
+          <div class="group-label">Yesterday</div>
+          <div class="group-items" id="listYesterday"></div>
+        </div>
+        <div class="conversation-group" id="groupPrevious">
+          <div class="group-label">Previous 7 Days</div>
+          <div class="group-items" id="listPrevious"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="user-avatar-small">
+            <span>AI</span>
+          </div>
+          <div class="user-meta">
+            <span class="user-name">Developer Workspace</span>
+            <span class="user-tier">Flask + Gemini 2.5</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Overlay for mobile drawers -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- MAIN CENTER AREA -->
+    <main class="main-content" id="mainContent">
+      
+      <!-- TOP HEADER -->
+      <header class="top-header" role="banner">
+        <div class="header-left">
+          <button class="btn-icon mobile-sidebar-toggle" id="btnToggleLeftSidebar" aria-label="Toggle Conversation Sidebar" title="Conversations">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="header-branding">
+            <span class="header-title">ConversaAI</span>
+            <span class="header-badge">Gemini-powered conversational assistant</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="connection-indicator" id="headerConnectionBadge" title="Gemini API Connectivity">
+            <span class="pulse-dot"></span>
+            <span class="connection-label" id="connectionStatusText">Gemini Connected</span>
+          </div>
+
+          <div class="header-divider"></div>
+
+          <button class="header-btn" id="btnClearChat" title="Clear Current Chat" aria-label="Clear Chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span class="btn-text-desktop">Clear</span>
+          </button>
+
+          <button class="header-btn" id="btnThemeToggle" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+            <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span class="btn-text-desktop" id="themeText">Theme</span>
+          </button>
+
+          <button class="header-btn" id="btnToggleContext" title="Toggle AI Context Panel" aria-label="Toggle Context">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span class="btn-text-desktop">AI Context</span>
+          </button>
+
+          <button class="header-btn" id="btnOpenSettings" title="ConversaAI Settings" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- CHAT CONVERSATION CONTAINER -->
+      <div class="chat-viewport" id="chatViewport" role="log" aria-live="polite">
+        
+        <!-- WELCOME HERO STATE -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-badge">
+            <span class="sparkle-icon">✦</span>
+            <span>Next-Generation Conversational Intelligence</span>
+          </div>
+          <h2 class="welcome-title">What can I help you build today?</h2>
+          <p class="welcome-subtitle">
+            Ask questions, explore ideas, debug code, analyze concepts, or learn something new.
+          </p>
+
+          <!-- 4 Suggestion Cards -->
+          <div class="suggestion-grid">
+            <button class="suggestion-card" data-prompt="Explain how RAG works with an architecture diagram and practical example.">
+              <div class="card-icon-wrapper ai">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </div>
+              <div class="card-content">
+                <div class="card-category">AI & LLM</div>
+                <div class="card-prompt">Explain how RAG works</div>
+              </div>
+              <span class="card-arrow">→</span>
+            </button>
+
+            <button class="suggestion-card" data-prompt="Explain Apache Spark partitioning strategies and performance optimization techniques.">
+              <div class="card-icon-wrapper de">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+              </div>
+              <div class="card-content">
+                <div class="card-category">Data Engineering</div>
+                <div class="card-prompt">Explain Spark partitioning</div>
+              </div>
+              <span class="card-arrow">→</span>
+            </button>
+
+            <button class="suggestion-card" data-prompt="Show me how to build a production-ready Python Flask REST API with Blueprints, CORS, and error handling.">
+              <div class="card-icon-wrapper py">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+              </div>
+              <div class="card-content">
+                <div class="card-category">Python</div>
+                <div class="card-prompt">Build a Flask API</div>
+              </div>
+              <span class="card-arrow">→</span>
+            </button>
+
+            <button class="suggestion-card" data-prompt="Explain tokenization, word embeddings, and vector similarity in modern NLP.">
+              <div class="card-icon-wrapper nlp">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+              </div>
+              <div class="card-content">
+                <div class="card-category">NLP</div>
+                <div class="card-prompt">Explain tokenization and embeddings</div>
+              </div>
+              <span class="card-arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MESSAGES STREAM CONTAINER -->
+        <div class="messages-container" id="messagesContainer"></div>
+
+        <!-- AI THINKING STATE -->
+        <div class="thinking-state" id="thinkingIndicator" style="display: none;">
+          <div class="ai-avatar-thinking">
+            <span>✦</span>
+          </div>
+          <div class="thinking-content">
+            <div class="thinking-header">
+              <span class="thinking-title">ConversaAI is thinking...</span>
+              <span class="thinking-dots">
+                <span></span><span></span><span></span>
+              </span>
+            </div>
+            <div class="thinking-status">Processing your request via NLP & Gemini...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- FIXED BOTTOM MESSAGE COMPOSER -->
+      <footer class="composer-container">
+        <form class="composer-form" id="chatForm">
+          <div class="composer-wrapper">
+            
+            <button type="button" class="composer-addon-btn" id="btnAttachment" title="Attach file or context (Simulated)" aria-label="Attach File">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+
+            <textarea 
+              id="messageInput" 
+              class="composer-textarea" 
+              placeholder="Message ConversaAI... (Press Enter to send, Shift+Enter for new line)" 
+              rows="1" 
+              maxlength="10000"
+              aria-label="Your message"></textarea>
+
+            <div class="composer-right-actions">
+              <span class="char-counter" id="charCounter">0 / 4000</span>
+              
+              <button type="button" class="composer-mic-btn" id="btnMicrophone" title="Voice Input (Simulated)" aria-label="Microphone">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+              </button>
+
+              <button type="submit" class="composer-send-btn" id="btnSendMessage" title="Send Message" aria-label="Send Message">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </div>
+
+          </div>
+        </form>
+        <div class="composer-disclaimer">
+          ConversaAI may produce inaccurate information about people, places, or facts. Verified via Google Gemini.
+        </div>
+      </footer>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR: AI CONTEXT & NLP INTELLIGENCE -->
+    <aside class="sidebar-right" id="sidebarRight" aria-label="AI Context and Intelligence">
+      <div class="context-panel-header">
+        <div class="context-panel-title-wrapper">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <h2 class="context-panel-title">Conversation Intelligence</h2>
+        </div>
+        <button class="btn-icon" id="btnCloseContext" title="Close Intelligence Panel" aria-label="Close Context Panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="context-panel-body">
+        
+        <div class="intelligence-card">
+          <div class="card-header-small">
+            <span class="card-heading-title">Detected Intent</span>
+            <span class="badge-pill intent-badge" id="metaIntentBadge">technical_question</span>
+          </div>
+          <p class="card-helper-text" id="metaIntentDesc">Classified using modular NLP rule-engine.</p>
+        </div>
+
+        <div class="intelligence-card">
+          <div class="card-header-small">
+            <span class="card-heading-title">Detected Topics</span>
+            <span class="topic-count" id="topicCountBadge">3 detected</span>
+          </div>
+          <div class="topics-tags-container" id="metaTopicsList">
+            <span class="topic-tag">NLP</span>
+            <span class="topic-tag">Flask</span>
+            <span class="topic-tag">Python</span>
+            <span class="topic-tag">AI</span>
+          </div>
+        </div>
+
+        <div class="intelligence-card">
+          <div class="card-header-small">
+            <span class="card-heading-title">Conversation Statistics</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-number" id="statTotalMessages">0</span>
+              <span class="stat-label">Messages</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number" id="statUserMessages">0</span>
+              <span class="stat-label">User</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number" id="statAiMessages">0</span>
+              <span class="stat-label">AI</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="intelligence-card">
+          <div class="card-header-small">
+            <span class="card-heading-title">AI Engine</span>
+          </div>
+          <div class="model-info-row">
+            <div class="model-name-badge">
+              <span class="model-logo">✦</span>
+              <span class="model-name" id="metaModelName">Gemini 2.5 Flash</span>
+            </div>
+            <div class="model-status-chip">
+              <span class="status-dot online"></span>
+              <span id="metaModelStatus">Connected</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="intelligence-card pipeline-card">
+          <div class="card-header-small">
+            <span class="card-heading-title">Processing Pipeline</span>
+            <span class="pipeline-live-tag" id="pipelineLiveTag">Ready</span>
+          </div>
+          
+          <div class="pipeline-flow" id="pipelineFlow">
+            <div class="pipeline-step" data-step="1">
+              <div class="step-bullet">1</div>
+              <div class="step-label">User Input</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="2">
+              <div class="step-bullet">2</div>
+              <div class="step-label">Text Normalization</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="3">
+              <div class="step-bullet">3</div>
+              <div class="step-label">Intent Detection</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="4">
+              <div class="step-bullet">4</div>
+              <div class="step-label">Topic Extraction</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="5">
+              <div class="step-bullet">5</div>
+              <div class="step-label">Context Processing</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="6">
+              <div class="step-bullet">6</div>
+              <div class="step-label">Gemini API</div>
+            </div>
+            <div class="pipeline-connector"></div>
+            <div class="pipeline-step" data-step="7">
+              <div class="step-bullet">7</div>
+              <div class="step-label">AI Response</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">ConversaAI Settings</h3>
+        <button class="btn-icon" id="btnCloseSettings" aria-label="Close Settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <label class="setting-label" for="settingModelSelect">Active Model</label>
+          <select id="settingModelSelect" class="setting-select">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recommended)</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label">API Gateway Host</label>
+          <input type="text" class="setting-input" value="http://localhost:5000" id="settingApiHost" readonly>
+          <small class="setting-hint">Served securely through Python Flask backend. API Key is kept secret.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnDismissSettings">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer" aria-live="assertive"></div>
+
+  <!-- Application Scripts -->
+  <script src="/js/app.js"></script>
+  <script src="/script.js"></script>
+</body>
+</html>
